@@ -1,6 +1,19 @@
-# ATP Tennis Analytics 2024 — End-to-End Data Pipeline & BI Dashboard
+# ATP Big 3 Era Analytics (1998–2024) — End-to-End Data Pipeline & BI Dashboard
 
-An end-to-end sports analytics project covering the **2024 ATP Tennis Season**, transforming raw match-level CSV data into a clean analytical dataset, a PostgreSQL Star Schema, and a 3-page dark-mode **Power BI (PBIP)** executive dashboard.
+An end-to-end sports analytics project covering **27 ATP Tour seasons (1998–2024)** — the complete **Big 3 era** (Novak Djokovic, Rafael Nadal, and Roger Federer) and the transition to the modern tour. Transforms **81,831 raw match records** into a validated **71,447-match** analytical dataset, a PostgreSQL Star Schema (`atp_big_3`, **142,894** player-match rows), and a dark-mode **Power BI (PBIP)** executive dashboard.
+
+---
+
+## Dataset Highlights (1998–2024)
+
+| Metric | Value |
+| :--- | :--- |
+| **Seasons Covered** | 27 ATP Seasons (`1998–2024`, extensible to `2025–2026`) |
+| **Raw → Clean Matches** | `81,831` → `71,447` completed ATP matches (`142,894` player-match fact rows) |
+| **Unique Players & Tournaments** | `1,722` unique players · `1,792` tournament editions |
+| **Surfaces** | Hard (`38,470`) · Clay (`23,113`) · Grass (`7,834`) · Carpet (`2,030`, retired 2009) |
+| **Big 3 Completed Matches** | Federer `1,184W–267L` (`81.6%`) · Djokovic `1,055W–200L` (`84.1%`) · Nadal `1,026W–216L` (`82.6%`) |
+| **Big 3 Head-to-Head Classics** | `145` completed H2H matches (Djokovic–Nadal `31–26`, Djokovic–Federer `27–21`, Nadal–Federer `24–16`) |
 
 ---
 
@@ -8,8 +21,8 @@ An end-to-end sports analytics project covering the **2024 ATP Tennis Season**, 
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Data Engineering & EDA** | Python, Pandas, NumPy, Jupyter Notebook |
-| **Data Modeling & Analytics** | PostgreSQL, SQL (Star Schema, Views, Indexing, Window Functions) |
+| **Data Engineering & EDA** | Python, Pandas, NumPy, Matplotlib, Jupyter Notebook |
+| **Data Modeling & Analytics** | PostgreSQL (`atp_big_3`), SQL (Star Schema, Views, Indexing, Window Functions) |
 | **Business Intelligence** | Power BI Desktop (PBIP / TMDL / PBIR), DAX, Custom Dark JSON Theme |
 
 ---
@@ -17,23 +30,26 @@ An end-to-end sports analytics project covering the **2024 ATP Tennis Season**, 
 ## End-to-End Architecture
 
 ```text
-Raw ATP CSV (Jeff Sackmann)
+Multi-Season Raw ATP CSVs (1998–2024, 27 files)
         │
         ▼
 Phase 1: Python ETL & EDA  (notebooks/)
-  • Anomaly detection (RET, W/O, DEF, ABD, invalid sets)
-  • Cleaning & validation → data/clean/atp_matches_2024_clean.csv
+  • Configurable season range (START_YEAR / END_YEAR) + season_year column
+  • Anomaly filtering (RET, W/O, DEF, ABD, invalid sets, non-standard exhibitions)
+  • Standardization: Olympic Games → 'O' (2000–2024), tournament name casing fixes
+  • Output → data/clean/atp_matches_1998_2024_clean.csv (71,447 clean matches)
         │
         ▼
-Phase 2: PostgreSQL Star Schema  (sql/)
-  • Dual-perspective player-match view & H2H view
-  • Physical Star Schema: fact_player_match + dim_player, dim_tournament, dim_date
-  • Custom KPIs: Dominance Ratio, Clutch Index, Efficiency Score
+Phase 2: PostgreSQL Star Schema  (sql/ → database: atp_big_3)
+  • 1:1 player ID/name normalization for Power BI referential integrity
+  • Dual-perspective view (vw_player_matches) & match-level H2H view (vw_head_to_head)
+  • Physical Star Schema: fact_player_match (142,894 rows) + dim_player, dim_tournament, dim_date
+  • Custom KPIs: Dominance Ratio, Clutch Index, Efficiency Score, is_big_3 flag
         │
         ▼
 Phase 3: Power BI Executive Dashboard  (powerbi/)
-  • 3-page interactive PBIP report (TMDL + PBIR)
-  • Custom dark theme, Tornado Chart, dynamic H2H & Tour Avg benchmarks
+  • Interactive PBIP report (TMDL + PBIR) with custom dark theme
+  • Season Overview, Player Performance, and Head-to-Head analytics
 ```
 
 ---
@@ -42,57 +58,49 @@ Phase 3: Power BI Executive Dashboard  (powerbi/)
 
 Each phase has its own dedicated technical README:
 
-### 1. [Python — Data Cleaning & Exploratory Analysis](./notebooks/README.MD)
-- Detects and filters unfinished matches (`RET`, `W/O`, `DEF`, `ABD`), corrupted scores, and non-standard exhibitions (Davis Cup, Laver Cup, Next Gen Finals).
-- Separates duration-specific analysis (`df_duration`) to account for tournaments with missing match lengths (Roland Garros, Olympic Games).
-- Explores tournament structures, surface speeds, tie-break rates, ranking dominance, and 5-set comebacks.
+### 1. [Python — Multi-Season Cleaning & Exploratory Analysis](./notebooks/README.MD)
+- Loads and unifies 27 ATP seasons (`1998–2024`) with a configurable `START_YEAR`/`END_YEAR` pipeline designed for seamless extension to `2025–2026`.
+- Filters unfinished matches (`RET`, `W/O`, `DEF`, `ABD`, etc.), invalid set structures, and non-standard competitions (Davis Cup, Laver Cup, Next Gen Finals).
+- Standardizes Olympic Games tournament level to `'O'` across 2000–2024 and fixes historical tournament casing inconsistencies (`Us Open` → `US Open`, `Rio De Janeiro` → `Rio de Janeiro`).
+- Explores 27-year surface evolution (including Carpet retirement), match duration trends, tie-break rates, `532` Grand Slam 0–2 → 3–2 comebacks, and a full **Big 3 Deep Dive**.
 
 ### 2. [PostgreSQL — Star Schema & Advanced SQL Analytics](./sql/README.MD)
-- Builds a Star Schema centered on `fact_player_match` (2 rows per match — winner & loser perspective) linked to `dim_player`, `dim_tournament`, and `dim_date`.
-- Engineers advanced tennis KPIs (`dominance_ratio`, `clutch_index`, `break_save_pct`, `break_conversion_pct`) and a match-level `vw_head_to_head` view.
+- Builds the `atp_big_3` Star Schema centered on `fact_player_match` (`142,894` rows — 2 rows per match) linked to `dim_player` (`1,722` players with `is_big_3`, `first_season`, `last_season`), `dim_tournament` (`1,792` editions including `Olympics`), and `dim_date` (`9,808` calendar days, `1998–2024`).
+- Normalizes player ID/name edge cases to enforce strict `UNIQUE` keys for Power BI relationships.
+- Engineers advanced tennis KPIs (`dominance_ratio`, `clutch_index`, `efficiency_score`, `break_save_pct`, `break_conversion_pct`) and a match-level `vw_head_to_head` view.
 - Full schema and formula reference available in the [SQL Data Dictionary](./sql/data_dictionary.md).
 
 ### 3. [Power BI — Interactive Executive Dashboard](./powerbi/README.md)
-- **Page 1 — Season Overview:** Tour-level KPIs (Total Matches, Upset Rate, Avg Match Duration, Straight Sets %), top 10 longest tournaments, surface distribution, top title winners, and upset rate by tournament level.
-- **Page 2 — Player Performance:** Individual player KPIs, win rate by surface, Player vs. ATP Tour Average serve/break benchmarks, Grand Slam tournament results, and monthly ATP rank progression.
-- **Page 3 — Head to Head:** Interactive 2-player matchup banner with live 2024 H2H record, Tornado Chart comparing 4 serve/pressure metrics in mutual matches, full mutual match history with set scores, and H2H win rate by surface.
-
----
-
-## Dashboard Preview
-
-> *Tip: Save 16:9 screenshots of your 3 Power BI pages into `powerbi/screenshots/` using the filenames below to display them directly on GitHub.*
-
-- **Season Overview** — `powerbi/screenshots/01_season_overview.png`
-- **Player Performance** — `powerbi/screenshots/02_player_performance.png`
-- **Head to Head** — `powerbi/screenshots/03_head_to_head.png`
+- **Page 1 — Season Overview:** Tour-level KPIs (Total Matches, Upset Rate, Avg Match Duration, Straight Sets %), top longest tournaments, surface distribution, top title winners, and upset rate by tournament level.
+- **Page 2 — Player Performance:** Individual player KPIs, win rate by surface, Player vs. ATP Tour Average serve/break benchmarks, Grand Slam tournament results, and ATP rank progression.
+- **Page 3 — Head to Head:** Interactive 2-player matchup banner with live H2H record, Tornado Chart comparing 4 serve/pressure metrics in mutual matches, full mutual match history with set scores, and H2H win rate by surface.
 
 ---
 
 ## Repository Structure
 
 ```text
-Tennis ATP/
+atp-big3-era-analytics/
 ├── data/
-│   ├── raw/                  # Original 2024 ATP CSV dataset
-│   └── clean/                # Cleaned dataset ready for SQL ingestion
-├── notebooks/                # Phase 1: Python ETL, EDA & notebooks/README.MD
+│   ├── raw/                  # Raw ATP CSV snapshots
+│   └── clean/                # Cleaned multi-season dataset (atp_matches_1998_2024_clean.csv)
+├── notebooks/                # Phase 1: Python multi-season ETL, EDA & notebooks/README.MD
 ├── exports/                  # Static HTML exports of Jupyter notebooks
-├── sql/                      # Phase 2: PostgreSQL scripts, data dictionary & sql/README.MD
+├── sql/                      # Phase 2: PostgreSQL Star Schema scripts (atp_big_3) & Data Dictionary
 ├── powerbi/                  # Phase 3: PBIP project (TMDL + PBIR), dark theme & powerbi/README.md
-├── tennis_atp/               # Local archive of Jeff Sackmann's ATP datasets (for multi-season expansion)
+├── tennis_atp/               # Local archive of historical ATP match datasets (1968–2024)
 └── README.MD                 # Project overview
 ```
 
 ---
 
 ## Roadmap
-- [x] Phase 1: Python data cleaning & EDA (2024 season)
-- [x] Phase 2: PostgreSQL Star Schema & custom KPIs
-- [x] Phase 3: 3-page Power BI PBIP dashboard (Season Overview, Player Performance, Head to Head)
-- [ ] Phase 4: Multi-season expansion (2015–2024) with Year-over-Year trends & historical rivalries
+- [x] Phase 1: Multi-season Python ETL & Big 3 Era EDA (`1998–2024`)
+- [x] Phase 2: PostgreSQL `atp_big_3` Star Schema (`fact_player_match`, dimensions, H2H view, indexes)
+- [ ] Phase 3: Reconnect Power BI PBIP to `atp_big_3`, add Season/Era slicers & Big 3 Era visuals
+- [ ] Phase 4: Extend dataset with `2025–2026` seasons (TML-Database) to track Djokovic's ongoing career & the Alcaraz/Sinner era
 
 ---
 
 ## Data Source
-Match data is sourced from **Jeff Sackmann's** open-source [tennis_atp](https://github.com/JeffSackmann/tennis_atp) repository.
+Historical ATP match data (`1998–2024`) originates from **Jeff Sackmann's** open-source tennis datasets ([Tennis Abstract](https://www.tennisabstract.com) / [@JeffSackmann](https://github.com/JeffSackmann)). Planned `2025–2026` updates will incorporate community-maintained [TML-Database](https://github.com/Tennismylife/TML-Database) releases.

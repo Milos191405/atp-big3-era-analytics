@@ -1,3 +1,8 @@
+-- ============================================================================
+-- Database: atp_big_3
+-- Step 2: Create player-level match view (2 rows per match: winner + loser)
+-- ============================================================================
+
 -- Drop existing view if it exists
 DROP VIEW IF EXISTS vw_player_matches CASCADE;
 
@@ -11,6 +16,7 @@ SELECT
     tourney_name,
     tourney_level,
     tourney_date,
+    season_year,
     EXTRACT(
         YEAR
         FROM tourney_date
@@ -88,6 +94,7 @@ SELECT
     tourney_name,
     tourney_level,
     tourney_date,
+    season_year,
     EXTRACT(
         YEAR
         FROM tourney_date
@@ -157,9 +164,17 @@ CASE
 END AS is_upset
 FROM matches_clean;
 
-SELECT *
+-- Quick validation: Big 3 career summary from vw_player_matches
+SELECT
+    player_name,
+    COUNT(*) AS total_matches,
+    COUNT(*) FILTER (WHERE result = 'win') AS wins,
+    COUNT(*) FILTER (WHERE result = 'loss') AS losses,
+    ROUND(
+        COUNT(*) FILTER (WHERE result = 'win') * 100.0 / NULLIF(COUNT(*), 0),
+        1
+    ) AS win_rate_pct
 FROM vw_player_matches
-WHERE
-    player_name = 'Alejandro Tabilo'
-    AND surface = 'Grass'
-ORDER BY player_rank ASC;
+WHERE player_name IN ('Novak Djokovic', 'Rafael Nadal', 'Roger Federer')
+GROUP BY player_name
+ORDER BY win_rate_pct DESC;

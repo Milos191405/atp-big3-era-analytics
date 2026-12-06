@@ -1,52 +1,38 @@
-# Phase 2: SQL Modeling and Advanced Analytics
+# Phase 2: PostgreSQL Star Schema & Advanced Analytics (`atp_big_3`)
 
-This stage of the project focuses on transforming cleaned match data into a high-performance Relational Database Schema (Star Schema) using PostgreSQL. The objective is to create a robust analytical layer optimized for Business Intelligence (Power BI) and deep statistical research.
+This stage transforms the cleaned multi-season ATP dataset (`atp_matches_1998_2024_clean.csv`, **71,447 matches** across **27 seasons**) into a PostgreSQL Star Schema (`atp_big_3`) optimized for Power BI and historical Big 3 era analytics.
 
 ---
 
 ## Data Architecture: The Star Schema
-The implementation utilizes a Star Schema to separate stable entities (Dimensions) from transactional match performance (Facts). This architecture ensures data integrity and optimized filtering across multiple dimensions.
 
-### 1. Fact Table: fact_player_match
-* **Granularity:** 2 rows per match (one for the winner, one for the loser).
-* **Purpose:** Centralizes all performance KPIs including aces, double faults, and break point statistics.
-* **Optimization:** Implemented via a dual-perspective view, enabling seamless player-centric analysis where a single player can be filtered as both a winner and a loser.
+### 1. Fact Table: `fact_player_match` (`142,894` rows)
+* **Granularity:** 2 rows per match (winner + loser perspective) across `1998–2024`.
+* **Purpose:** Centralizes all match outcomes, `season_year`, serve/return/break-point stats, and engineered KPIs (`dominance_ratio`, `clutch_index`, `efficiency_score`, `is_upset`, `is_straight_sets`).
+* **Head-to-Head View (`vw_head_to_head`):** 1 row per match (`71,447` rows) with `season_year` and full score strings for the Power BI H2H page.
 
 ### 2. Dimension Tables
-* **dim_player:** Contains unique player attributes. Utilizes `DISTINCT ON` for row-level integrity.
-* **dim_tournament:** Tournament metadata, including surface types and categorized levels (Grand Slam, Masters 1000, etc.).
-* **dim_date:** A custom calendar spine generated via `generate_series` for advanced Time Intelligence.
+* **`dim_player` (`1,722` rows):** Unique players with `UNIQUE` indexes on both `player_id` and `player_name`, plus `is_big_3`, `first_season`, `last_season`, and `is_active_2024`.
+* **`dim_tournament` (`1,792` rows):** Unique tournament editions with `surface`, `season_year`, and standardized `tourney_level_name` (`Grand Slam`, `Masters 1000`, `ATP Finals`, `Olympics`, `ATP 250 / ATP 500`).
+* **`dim_date` (`9,808` rows):** Full daily calendar spine (`1998-01-05` to `2024-11-11`) generated via `generate_series`.
 
 ---
 
 ## Advanced Metrics & Data Dictionary
-To ensure full transparency in how player performance is calculated, all custom-engineered metrics (such as Dominance Ratio and Clutch Index) are fully documented.
-
-**For detailed definitions of all tables, columns, and custom formulas, please refer to the [Data Dictionary](./data_dictionary.md).**
+**For detailed definitions of all tables, columns, and custom formulas, refer to the [Data Dictionary](./data_dictionary.md).**
 
 ---
 
 ## Performance Optimization and Data Quality
-The following technical optimizations were applied to ensure report responsiveness and data accuracy:
-
-* **Indexing:** B-Tree indexes were created on `player_id`, `tourney_id`, and `tourney_date` to achieve sub-second query execution times.
-* **Numeric Precision:** All calculations incorporate explicit `::numeric` casting to prevent floating-point errors.
-* **Integrity Checks:** The final loading script includes a Data Quality section to validate relational consistency and prevent orphaned records.
+* **1:1 Player Normalization:** Resolves multi-season ID/name edge cases (`Martin Landaluce` dual ID, `Edouard Roger-Vasselin` hyphenation) in `01_cleaning.sql` so Power BI many-to-one relationships refresh cleanly.
+* **Indexing:** B-Tree indexes on `match_id`, `player_id`, `player_name`, `tourney_id`, `tourney_date`, `season_year`, `surface`, and `result`, plus `UNIQUE` indexes on all dimension keys.
+* **Numeric Precision:** Explicit `::numeric` casting with `NULLIF(..., 0)` guards to prevent division-by-zero and floating-point drift.
 
 ---
 
-## Project Structure
-* `01_cleaning.sql` – Table initialization and primary data layer cleaning.
-* `02_views_player_match.sql` – Transformation engine for percentage calculations and advanced metrics.
-* `03_dimensions.sql` – Dimension table creation (`dim_player`, `dim_tournament`, `dim_date`).
-* `04_fact_tables.sql` – Physical Star Schema fact table load (`fact_player_match`), indexing, and integrity validation.
-* `05_analysis.sql` – Analytical SQL queries and exploratory aggregations.
-* `data_dictionary.md` – Technical definitions for all database entities.
-
----
-
-## Implementation Instructions
-1. Execute the Cleaning script to prepare the base tables.
-2. Execute the View script to establish the transformation logic.
-3. Execute the Dimensions and Fact script to generate the physical model and apply indexes.
-4. Connect the BI tool to the `fact_player_match` table and establish relationships with the `dim_` tables.
+## Script Execution Order
+1. `01_cleaning.sql` – Staging table creation (`atp_matches_raw_clean`), CSV load (`COPY` / `\copy`), player normalization, and `matches_clean` validation (`71,447` rows).
+2. `02_views_player_match.sql` – Dual-perspective `vw_player_matches` view with `season_year` and serve/break/advanced KPIs.
+3. `03_dimensions.sql` – Dimension tables (`dim_player`, `dim_tournament`, `dim_date`) with `UNIQUE` indexes.
+4. `04_fact_tables.sql` – Physical `fact_player_match` table (`142,894` rows), B-Tree indexes, `vw_head_to_head` view, and full integrity validation.
+5. `05_analysis.sql` – Analytical SQL queries and exploratory aggregations.

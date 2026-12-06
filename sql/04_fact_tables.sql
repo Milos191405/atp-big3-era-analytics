@@ -1,18 +1,33 @@
--- fact table: player-match level
--- 2 rows per match (winner + loser)
--- optimized for Power BI player-centric analysis
+-- ============================================================================
+-- Database: atp_big_3
+-- Step 4: Fact Table (fact_player_match) & Head-to-Head View (vw_head_to_head)
+--   - fact_player_match: 2 rows per match (winner + loser), 1998-2024
+--   - vw_head_to_head: 1 row per match, optimized for H2H dashboard page
+-- ============================================================================
 
-drop table if exists fact_player_match;
+drop table if exists fact_player_match cascade;
 
-create table fact_player_match as select * from vw_player_matches;
+create table fact_player_match as
+select
+    *,
+    round(
+        ((first_won + second_won + break_converted) * 1.0 / nullif(svpt, 0))::numeric,
+        4
+    ) as efficiency_score
+from vw_player_matches;
 
 -- indexes for performance
+create index idx_fpm_match_id on fact_player_match (match_id);
 
 create index idx_fpm_player_id on fact_player_match (player_id);
+
+create index idx_fpm_player_name on fact_player_match (player_name);
 
 create index idx_fpm_tourney_id on fact_player_match (tourney_id);
 
 create index idx_fpm_tourney_date on fact_player_match (tourney_date);
+
+create index idx_fpm_season_year on fact_player_match (season_year);
 
 create index idx_fpm_surface on fact_player_match (surface);
 
@@ -30,6 +45,7 @@ select
     tourney_name,
     tourney_level,
     tourney_date,
+    season_year,
     surface,
     round,
     best_of,
@@ -89,6 +105,7 @@ l_bpSaved as player_b_bp_saved,
 w_bpFaced as player_b_bp_chances,
 
 -- serve percentages: player A
+
 case when w_svpt > 0
         then round((w_1stIn * 1.0 / w_svpt)::numeric, 4)
     end as player_a_first_serve_pct,
@@ -114,6 +131,7 @@ case when w_svpt > 0
     end as player_a_break_conversion_pct,
 
 -- serve percentages: player B
+
 case when l_svpt > 0
         then round((l_1stIn * 1.0 / l_svpt)::numeric, 4)
     end as player_b_first_serve_pct,
@@ -164,5 +182,6 @@ select
             and result = 'win'
     ) as straight_set_wins,
     count(distinct player_id) as unique_players,
-    count(distinct tourney_id) as unique_tournaments
+    count(distinct tourney_id) as unique_tournaments,
+    count(distinct season_year) as total_seasons
 from fact_player_match;

@@ -1,25 +1,49 @@
--- Star schema dimension tables for Power BI.
--- dim_player: one row per unique player, stable attributes only.
--- dim_tournament: one row per tournament with level categorization.
--- dim_date: full calendar spine from first to last match date.
+-- ============================================================================
+-- Database: atp_big_3
+-- Step 3: Star Schema Dimension Tables (1998-2024 Big 3 Era)
+--   - dim_player: one row per unique player (1:1 with player_id & player_name)
+--   - dim_tournament: one row per tournament edition with level categorization
+--   - dim_date: full daily calendar spine from first to last match date
+-- ============================================================================
 
--- Dim_player
-
-DROP TABLE IF EXISTS dim_player;
+-- 1. dim_player
+DROP TABLE IF EXISTS dim_player CASCADE;
 
 CREATE TABLE dim_player AS
-SELECT DISTINCT
-    ON (player_id) player_id,
-    player_name,
-    player_hand,
-    player_country,
-    TRUE AS is_active_2024
-FROM vw_player_matches
-ORDER BY player_id;
+WITH player_latest AS (
+    SELECT DISTINCT ON (player_id)
+        player_id,
+        player_name,
+        player_hand,
+        player_country
+    FROM vw_player_matches
+    ORDER BY player_id, tourney_date DESC
+),
+player_span AS (
+    SELECT
+        player_id,
+        MIN(season_year) AS first_season,
+        MAX(season_year) AS last_season
+    FROM vw_player_matches
+    GROUP BY player_id
+)
+SELECT
+    l.player_id,
+    l.player_name,
+    l.player_hand,
+    l.player_country,
+    (s.last_season = 2024) AS is_active_2024,
+    (l.player_name IN ('Novak Djokovic', 'Rafael Nadal', 'Roger Federer')) AS is_big_3,
+    s.first_season,
+    s.last_season
+FROM player_latest l
+JOIN player_span s ON l.player_id = s.player_id;
 
---Dim_tournament
+CREATE UNIQUE INDEX idx_dim_player_id ON dim_player (player_id);
+CREATE UNIQUE INDEX idx_dim_player_name ON dim_player (player_name);
 
-DROP TABLE IF EXISTS dim_tournament;
+-- 2. dim_tournament
+DROP TABLE IF EXISTS dim_tournament CASCADE;
 
 CREATE TABLE dim_tournament AS
 SELECT DISTINCT
@@ -31,14 +55,17 @@ SELECT DISTINCT
         WHEN 'G' THEN 'Grand Slam'
         WHEN 'F' THEN 'ATP Finals'
         WHEN 'M' THEN 'Masters 1000'
+        WHEN 'O' THEN 'Olympics'
         WHEN 'A' THEN 'ATP 250 / ATP 500'
         ELSE 'Other'
-    END AS tourney_level_name
+    END AS tourney_level_name,
+    season_year
 FROM matches_clean;
 
--- Dim_date
+CREATE UNIQUE INDEX idx_dim_tournament_id ON dim_tournament (tourney_id);
 
-DROP TABLE IF EXISTS dim_date;
+-- 3. dim_date
+DROP TABLE IF EXISTS dim_date CASCADE;
 
 CREATE TABLE dim_date AS
 SELECT
@@ -61,47 +88,13 @@ FROM generate_series(
     INTERVAL '1 day'
 ) d;
 
---Fact_player_match
+CREATE UNIQUE INDEX idx_dim_date_full_date ON dim_date (full_date);
 
-DROP TABLE IF EXISTS fact_player_match;
-
-CREATE TABLE fact_player_match AS 
-SELECT 
-    *,
-    /* * Efficiency Score Calculation:
-     * Derived as total points won (Serve + Return) relative to total service points.
-     */
-    ROUND(
-        ((first_won + second_won + break_converted) * 1.0 / 
-        NULLIF(svpt, 0))::numeric, 4
-    ) AS efficiency_score
-FROM vw_player_matches;
-
--- Performance Optimization: Indexes
-
-CREATE INDEX idx_fpm_player_id ON fact_player_match (player_id);
-
-CREATE INDEX idx_fpm_tourney_id ON fact_player_match (tourney_id);
-
-CREATE INDEX idx_fpm_tourney_date ON fact_player_match (tourney_date);
-
-CREATE INDEX idx_fpm_surface ON fact_player_match (surface);
-
---Final validation
-
+-- 4. Validation
 SELECT
-    player_name,
-    ROUND(
-        AVG(efficiency_score) * 100,
-        1
-    ) AS avg_efficiency_pct,
-    ROUND(AVG(dominance_ratio), 2) AS avg_dominance_ratio,
-    ROUND(AVG(clutch_index), 2) AS avg_clutch_index,
-    COUNT(*) AS match_count
-FROM fact_player_match
-GROUP BY
-    1
-HAVING
-    COUNT(*) > 5
-ORDER BY avg_efficiency_pct DESC
-LIMIT 10;
+    (SELECT COUNT(*) FROM dim_player) AS total_players,
+    (SELECT COUNT(*) FROM dim_player WHERE is_big_3) AS big_3_count,
+    (SELECT COUNT(*) FROM dim_tournament) AS total_tournament_editions,
+    (SELECT COUNT(*) FROM dim_date) AS total_calendar_days,
+    (SELECT MIN(full_date) FROM dim_date) AS min_date,
+    (SELECT MAX(full_date) FROM dim_date) AS max_date;

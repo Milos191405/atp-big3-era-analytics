@@ -1,243 +1,205 @@
--- analytical queries for 2024 atp season
--- fact_player_match has 2 rows per match (winner + loser)
--- use result = 'win' or count(*)/2 to avoid double counting
--- score is only available in vw_head_to_head
+-- ============================================================================
+-- Database: atp_big_3
+-- Step 5: Analytical SQL Queries — ATP Big 3 Era (1998-2024)
+-- Notes:
+--   - fact_player_match has 2 rows per match (winner + loser).
+--   - Use result = 'win' (or COUNT(*)/2) for match-level aggregations.
+--   - Match-level score & H2H details live in vw_head_to_head.
+-- ============================================================================
 
--- 1. surface analysis
 
-select
+-- 1. Surface analysis (1998-2024)
+SELECT
     surface,
-    count(*) filter (where result = 'win') as total_matches,
-    round(avg(minutes)::numeric, 1) as avg_duration_min,
-    round(
-        count(*) filter (where is_straight_sets and result = 'win') * 100.0
-        / nullif(count(*) filter (where result = 'win'), 0), 1
-    ) as straight_sets_pct,
-    round(
-        count(*) filter (where is_upset and result = 'win') * 100.0
-        / nullif(count(*) filter (where result = 'win'), 0), 1
-    ) as upset_rate_pct
-from fact_player_match
-where minutes is not null
-group by surface
-order by avg_duration_min desc;
+    COUNT(*) FILTER (WHERE result = 'win') AS total_matches,
+    ROUND(AVG(minutes) FILTER (WHERE result = 'win' AND minutes IS NOT NULL)::numeric, 1) AS avg_duration_min,
+    ROUND(
+        COUNT(*) FILTER (WHERE is_straight_sets AND result = 'win') * 100.0
+        / NULLIF(COUNT(*) FILTER (WHERE result = 'win'), 0), 1
+    ) AS straight_sets_pct,
+    ROUND(
+        COUNT(*) FILTER (WHERE is_upset AND result = 'win') * 100.0
+        / NULLIF(COUNT(*) FILTER (WHERE result = 'win'), 0), 1
+    ) AS upset_rate_pct
+FROM fact_player_match
+GROUP BY surface
+ORDER BY total_matches DESC;
 
--- 2. player win rate (min 20 matches)
 
-select
-    player_name,
-    player_country,
-    count(*) as matches_played,
-    sum(
-        case
-            when result = 'win' then 1
-            else 0
-        end
-    ) as wins,
-    round(
-        avg(
-            case
-                when result = 'win' then 1.0
-                else 0.0
-            end
-        ) * 100,
-        1
-    ) as win_rate_pct,
-    rank() over (
-        order by avg(
-                case
-                    when result = 'win' then 1.0
-                    else 0.0
-                end
-            ) desc
-    ) as rnk
-from fact_player_match
-group by
-    player_name,
-    player_country
-having
-    count(*) >= 20
-order by rnk
-limit 20;
+-- 2. Era win-rate leaders (min. 200 matches)
+SELECT
+    f.player_name,
+    f.player_country,
+    p.is_big_3,
+    COUNT(*) AS matches_played,
+    COUNT(*) FILTER (WHERE f.result = 'win') AS wins,
+    ROUND(AVG(CASE WHEN f.result = 'win' THEN 1.0 ELSE 0.0 END) * 100, 1) AS win_rate_pct,
+    ROUND(AVG(f.dominance_ratio), 2) AS avg_dominance_ratio,
+    ROUND(AVG(f.clutch_index), 2) AS avg_clutch_index,
+    RANK() OVER (
+        ORDER BY AVG(CASE WHEN f.result = 'win' THEN 1.0 ELSE 0.0 END) DESC
+    ) AS win_rate_rank
+FROM fact_player_match f
+JOIN dim_player p ON f.player_id = p.player_id
+GROUP BY f.player_name, f.player_country, p.is_big_3
+HAVING COUNT(*) >= 200
+ORDER BY win_rate_rank
+LIMIT 20;
 
--- 3. serve stats by result
 
-select
+-- 3. Serve & break-point stats by match outcome
+SELECT
     result,
-    count(*) as matches,
-    round(avg(first_serve_pct) * 100, 1) as avg_first_serve_pct,
-    round(
-        avg(first_serve_win_pct) * 100,
-        1
-    ) as avg_first_serve_win_pct,
-    round(
-        avg(second_serve_win_pct) * 100,
-        1
-    ) as avg_second_serve_win_pct,
-    round(
-        avg(total_serve_win_pct) * 100,
-        1
-    ) as avg_total_serve_win_pct,
-    round(
-        avg(break_conversion_pct) * 100,
-        1
-    ) as avg_break_conversion_pct,
-    round(avg(break_save_pct) * 100, 1) as avg_break_save_pct
-from fact_player_match
-where
-    svpt is not null
-group by
-    result
-order by result;
+    COUNT(*) AS player_matches,
+    ROUND(AVG(first_serve_pct) * 100, 1) AS avg_first_serve_pct,
+    ROUND(AVG(first_serve_win_pct) * 100, 1) AS avg_first_serve_win_pct,
+    ROUND(AVG(second_serve_win_pct) * 100, 1) AS avg_second_serve_win_pct,
+    ROUND(AVG(total_serve_win_pct) * 100, 1) AS avg_total_serve_win_pct,
+    ROUND(AVG(break_conversion_pct) * 100, 1) AS avg_break_conversion_pct,
+    ROUND(AVG(break_save_pct) * 100, 1) AS avg_break_save_pct
+FROM fact_player_match
+WHERE svpt IS NOT NULL
+GROUP BY result
+ORDER BY result;
 
--- 4. top servers (winners only, min 20 matches)
 
-select
+-- 4. Top servers of the era (winners only, min. 200 wins with serve stats)
+SELECT
     player_name,
-    count(*) as matches,
-    round(avg(first_serve_pct) * 100, 1) as avg_first_serve_pct,
-    round(avg(first_serve_win_pct) * 100, 1) as avg_first_serve_win_pct,
-    round(avg(second_serve_win_pct) * 100, 1) as avg_second_serve_win_pct,
-    round(avg(total_serve_win_pct) * 100, 1) as avg_total_serve_win_pct,
-    round(avg(ace)::numeric, 1) as avg_aces,
-    round(avg(df)::numeric, 1) as avg_double_faults
-from fact_player_match
-where result = 'win'
-  and svpt is not null
-group by player_name
-having count(*) >= 20
-order by avg_total_serve_win_pct desc
-limit 20;
+    COUNT(*) AS wins_with_stats,
+    ROUND(AVG(first_serve_pct) * 100, 1) AS avg_first_serve_pct,
+    ROUND(AVG(first_serve_win_pct) * 100, 1) AS avg_first_serve_win_pct,
+    ROUND(AVG(second_serve_win_pct) * 100, 1) AS avg_second_serve_win_pct,
+    ROUND(AVG(total_serve_win_pct) * 100, 1) AS avg_total_serve_win_pct,
+    ROUND(AVG(ace)::numeric, 1) AS avg_aces,
+    ROUND(AVG(df)::numeric, 1) AS avg_double_faults
+FROM fact_player_match
+WHERE result = 'win'
+  AND svpt IS NOT NULL
+GROUP BY player_name
+HAVING COUNT(*) >= 200
+ORDER BY avg_total_serve_win_pct DESC
+LIMIT 20;
 
--- 5. upset rate by tournament level
 
-select
-    tourney_level,
-    case tourney_level
-        when 'G' then 'Grand Slam'
-        when 'M' then 'Masters 1000'
-        when 'A' then 'ATP 250/500'
-        when 'F' then 'ATP Finals'
-        else tourney_level
-    end as level_name,
-    count(*) filter (
-        where
-            result = 'win'
-    ) as total_matches,
-    count(*) filter (
-        where
-            is_upset
-            and result = 'win'
-    ) as upsets,
-    round(
-        count(*) filter (
-            where
-                is_upset
-                and result = 'win'
-        ) * 100.0 / nullif(
-            count(*) filter (
-                where
-                    result = 'win'
-            ),
-            0
-        ),
-        1
-    ) as upset_rate_pct
-from fact_player_match
-where
-    player_rank is not null
-    and opponent_rank is not null
-group by
-    tourney_level
-order by upset_rate_pct desc;
+-- 5. Upset rate by tournament level (including standardized Olympics)
+SELECT
+    t.tourney_level,
+    t.tourney_level_name,
+    COUNT(*) FILTER (WHERE f.result = 'win') AS total_matches,
+    COUNT(*) FILTER (WHERE f.is_upset AND f.result = 'win') AS upsets,
+    ROUND(
+        COUNT(*) FILTER (WHERE f.is_upset AND f.result = 'win') * 100.0
+        / NULLIF(COUNT(*) FILTER (WHERE f.result = 'win'), 0), 1
+    ) AS upset_rate_pct
+FROM fact_player_match f
+JOIN dim_tournament t ON f.tourney_id = t.tourney_id
+WHERE f.player_rank IS NOT NULL
+  AND f.opponent_rank IS NOT NULL
+GROUP BY t.tourney_level, t.tourney_level_name
+ORDER BY upset_rate_pct DESC;
 
--- 6. ranking accuracy by surface
 
-select
+-- 6. Season-by-season tour evolution (1998-2024) with YoY duration delta
+WITH seasonal AS (
+    SELECT
+        season_year,
+        COUNT(*) FILTER (WHERE result = 'win') AS total_matches,
+        ROUND(AVG(minutes) FILTER (WHERE result = 'win' AND best_of = 3 AND minutes IS NOT NULL)::numeric, 1) AS avg_bo3_min,
+        ROUND(
+            COUNT(*) FILTER (WHERE is_upset AND result = 'win') * 100.0
+            / NULLIF(COUNT(*) FILTER (WHERE result = 'win'), 0), 1
+        ) AS upset_rate_pct
+    FROM fact_player_match
+    GROUP BY season_year
+)
+SELECT
+    season_year,
+    total_matches,
+    avg_bo3_min,
+    ROUND(avg_bo3_min - LAG(avg_bo3_min) OVER (ORDER BY season_year), 1) AS yoy_bo3_min_delta,
+    upset_rate_pct
+FROM seasonal
+ORDER BY season_year;
+
+
+-- 7. Big 3 career overview & major titles (1998-2024 clean completed matches)
+SELECT
+    f.player_name,
+    COUNT(*) AS total_matches,
+    COUNT(*) FILTER (WHERE f.result = 'win') AS wins,
+    COUNT(*) FILTER (WHERE f.result = 'loss') AS losses,
+    ROUND(AVG(CASE WHEN f.result = 'win' THEN 1.0 ELSE 0.0 END) * 100, 1) AS win_rate_pct,
+    COUNT(*) FILTER (WHERE f.result = 'win' AND f.round = 'F') AS total_titles,
+    COUNT(*) FILTER (WHERE f.result = 'win' AND f.round = 'F' AND f.tourney_level = 'G') AS grand_slams,
+    COUNT(*) FILTER (WHERE f.result = 'win' AND f.round = 'F' AND f.tourney_level = 'M') AS masters_1000,
+    COUNT(*) FILTER (WHERE f.result = 'win' AND f.round = 'F' AND f.tourney_level = 'F') AS atp_finals,
+    COUNT(*) FILTER (WHERE f.result = 'win' AND f.round = 'F' AND f.tourney_level = 'O') AS olympic_golds,
+    ROUND(AVG(f.dominance_ratio), 2) AS avg_dominance_ratio,
+    ROUND(AVG(f.clutch_index), 2) AS avg_clutch_index,
+    ROUND(AVG(f.efficiency_score) * 100, 1) AS avg_efficiency_pct
+FROM fact_player_match f
+JOIN dim_player p ON f.player_id = p.player_id
+WHERE p.is_big_3 = TRUE
+GROUP BY f.player_name
+ORDER BY grand_slams DESC, win_rate_pct DESC;
+
+
+-- 8. Big 3 performance by surface
+SELECT
+    f.player_name,
+    f.surface,
+    COUNT(*) AS matches,
+    COUNT(*) FILTER (WHERE f.result = 'win') AS wins,
+    ROUND(AVG(CASE WHEN f.result = 'win' THEN 1.0 ELSE 0.0 END) * 100, 1) AS win_rate_pct,
+    COUNT(*) FILTER (WHERE f.result = 'win' AND f.round = 'F') AS titles,
+    ROUND(AVG(f.dominance_ratio), 2) AS avg_dominance_ratio
+FROM fact_player_match f
+JOIN dim_player p ON f.player_id = p.player_id
+WHERE p.is_big_3 = TRUE
+GROUP BY f.player_name, f.surface
+ORDER BY f.player_name, win_rate_pct DESC;
+
+
+-- 9. Big 3 annual trajectory with cumulative Grand Slam titles
+WITH annual_big3 AS (
+    SELECT
+        f.player_name,
+        f.season_year,
+        COUNT(*) AS matches,
+        COUNT(*) FILTER (WHERE f.result = 'win') AS wins,
+        ROUND(AVG(CASE WHEN f.result = 'win' THEN 1.0 ELSE 0.0 END) * 100, 1) AS win_rate_pct,
+        COUNT(*) FILTER (WHERE f.result = 'win' AND f.round = 'F' AND f.tourney_level = 'G') AS gs_titles
+    FROM fact_player_match f
+    JOIN dim_player p ON f.player_id = p.player_id
+    WHERE p.is_big_3 = TRUE
+    GROUP BY f.player_name, f.season_year
+)
+SELECT
+    player_name,
+    season_year,
+    matches,
+    wins,
+    win_rate_pct,
+    gs_titles,
+    SUM(gs_titles) OVER (
+        PARTITION BY player_name
+        ORDER BY season_year
+    ) AS cumulative_gs_titles
+FROM annual_big3
+ORDER BY player_name, season_year;
+
+
+-- 10. Big 3 Head-to-Head breakdown (overall & by surface)
+SELECT
+    LEAST(player_a_name, player_b_name) AS player_1,
+    GREATEST(player_a_name, player_b_name) AS player_2,
     surface,
-    count(*) filter (
-        where
-            result = 'win'
-    ) as total_matches,
-    count(*) filter (
-        where
-            result = 'win'
-            and is_upset = false
-    ) as favored_won,
-    round(
-        count(*) filter (
-            where
-                result = 'win'
-                and is_upset = false
-        ) * 100.0 / nullif(
-            count(*) filter (
-                where
-                    result = 'win'
-            ),
-            0
-        ),
-        1
-    ) as favored_win_pct
-from fact_player_match
-where
-    player_rank is not null
-    and opponent_rank is not null
-group by
-    surface
-order by favored_win_pct desc;
-
--- 7. player surface breakdown (min 5 matches)
-
-select
-    player_name,
-    surface,
-    count(*) as matches,
-    sum(
-        case
-            when result = 'win' then 1
-            else 0
-        end
-    ) as wins,
-    round(
-        avg(
-            case
-                when result = 'win' then 1.0
-                else 0.0
-            end
-        ) * 100,
-        1
-    ) as win_rate_pct
-from fact_player_match
-group by
-    player_name,
-    surface
-having
-    count(*) >= 5
-order by player_name;
-
--- 8. break point efficiency (min 20 matches)
-
-select
-    player_name,
-    count(*) as matches,
-    round(
-        avg(break_conversion_pct) * 100,
-        1
-    ) as avg_break_conversion_pct,
-    round(avg(break_save_pct) * 100, 1) as avg_break_save_pct,
-    round(
-        (
-            avg(break_conversion_pct) + avg(break_save_pct)
-        ) / 2 * 100,
-        1
-    ) as combined_bp_score
-from fact_player_match
-where
-    break_conversion_pct is not null
-    and break_save_pct is not null
-group by
-    player_name
-having
-    count(*) >= 20
-order by combined_bp_score desc
-limit 15;
+    COUNT(*) AS h2h_matches,
+    COUNT(*) FILTER (WHERE player_a_name = LEAST(player_a_name, player_b_name)) AS player_1_wins,
+    COUNT(*) FILTER (WHERE player_a_name = GREATEST(player_a_name, player_b_name)) AS player_2_wins
+FROM vw_head_to_head
+WHERE player_a_name IN ('Novak Djokovic', 'Rafael Nadal', 'Roger Federer')
+  AND player_b_name IN ('Novak Djokovic', 'Rafael Nadal', 'Roger Federer')
+GROUP BY 1, 2, 3
+ORDER BY 1, 2, h2h_matches DESC;

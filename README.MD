@@ -79,6 +79,25 @@ Each phase has its own dedicated technical README:
 
 ---
 
+## Dashboard Preview
+
+### 1. Season Overview (1998–2024)
+![Season Overview](./powerbi/screenshots/01_season_overview.png)
+
+### 2. Player Performance
+![Player Performance](./powerbi/screenshots/02_player_performance.png)
+
+### 3. Head to Head
+![Head to Head](./powerbi/screenshots/03_head_to_head.jpg)
+
+### 4. Big 3 Era — Career Rivalry & Grand Slam Race
+![Big 3 Era](./powerbi/screenshots/04_big3_era.jpg)
+
+### 5. Big 3 Stats — Side-by-Side Serve, Break & Rank Diagnostics
+![Big 3 Stats](./powerbi/screenshots/05_big3_stats.jpg)
+
+---
+
 ## Repository Structure
 
 ```text

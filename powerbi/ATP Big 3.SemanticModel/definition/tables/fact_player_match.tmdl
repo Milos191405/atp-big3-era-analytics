@@ -127,7 +127,6 @@ table fact_player_match
 		formatString: 0.0%
 		lineageTag: cc4aa944-b62e-4837-a038-8f451599196c
 
-
 	measure 'Display - W' = [Wins] & " W -"
 		lineageTag: 0f0e755d-d100-4cd6-b35c-b800d6669a5c
 
@@ -162,7 +161,7 @@ table fact_player_match
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
-	measure 'Tournament Result' = ```
+	measure 'Tournament Result' =
 			
 			VAR W = [Wins]
 			VAR L = [Lost]
@@ -179,7 +178,6 @@ table fact_player_match
 			    W = 0 && L = 1, "R128",
 			    "-"
 			)
-			```
 		lineageTag: 743b653d-8de0-45e0-9093-67fcac2e1198
 
 	measure 'GS Surface' =
@@ -302,7 +300,6 @@ table fact_player_match
 		formatString: 0.0%
 		lineageTag: 73c3d1aa-f94d-4e37-8992-e9d9d73be97c
 
-
 	measure Tour_Avg_Value = ```
 			
 			SWITCH(
@@ -317,7 +314,6 @@ table fact_player_match
 		formatString: 0.0%
 		lineageTag: 18f98bc1-af83-4f68-b647-d55adc55195c
 
-
 	measure Player2_Filter = ```
 			
 			IF(
@@ -329,7 +325,7 @@ table fact_player_match
 			```
 		lineageTag: b40e11e5-80c8-480a-abea-262c84fe77c5
 
-	measure H2H_P1 = ```
+	measure H2H_P1 =
 			
 			VAR P1 = SELECTEDVALUE(dim_player[player_id])
 			VAR P2 = SELECTEDVALUE(Player2[player_id])
@@ -348,11 +344,10 @@ table fact_player_match
 			        0
 			    )
 			)
-			```
 		formatString: 0
 		lineageTag: 9a2e01b3-9739-4cc2-82e1-fccd1d538e71
 
-	measure H2H_P2 = ```
+	measure H2H_P2 =
 			
 			VAR P1 = SELECTEDVALUE(dim_player[player_id])
 			VAR P2 = SELECTEDVALUE(Player2[player_id])
@@ -371,7 +366,6 @@ table fact_player_match
 			        0
 			    )
 			)
-			```
 		formatString: 0
 		lineageTag: 960c18c2-ff83-468a-a894-6522a7ff5fe1
 
@@ -429,7 +423,7 @@ table fact_player_match
 		formatString: 0
 		lineageTag: 6c716e1e-012a-4366-8dbd-4f76cfe01247
 
-	measure P2_Rank_LastH2H = ```
+	measure P2_Rank_LastH2H =
 			
 			VAR P1_ID = SELECTEDVALUE('dim_player'[player_id])
 			VAR P2_ID = SELECTEDVALUE('Player2'[player_id])
@@ -463,23 +457,8 @@ table fact_player_match
 			    'fact_player_match'[player_id] = P2_ID,
 			    'fact_player_match'[tourney_date] = TargetDate
 			)
-			```
 		formatString: 0
 		lineageTag: 2c191004-f2b8-4e6d-8327-ebdbe4fb450a
-
-	measure H2H_Status_Subtitle = ```
-			
-			VAR P1 = SELECTEDVALUE(dim_player[player_id])
-			VAR P2 = SELECTEDVALUE(Player2[player_id])
-			VAR Total = [H2H_P1] + [H2H_P2]
-			RETURN
-			IF(
-			    ISBLANK(P1) || ISBLANK(P2),
-			    "Select two players",
-			    IF(Total = 0, "No matches played in 2024", "head to head 2024")
-			)
-			```
-		lineageTag: e3ab8e19-6c80-4f5b-bcd9-801f5e4c0b68
 
 	measure P1_Subheader = ```
 			
@@ -508,7 +487,20 @@ table fact_player_match
 			```
 		lineageTag: f01fbc8d-53e9-4e03-a88c-c8fad06f03c7
 
-	measure H2H_Stat_P1 = ```
+	measure H2H_Status_Subtitle =
+			
+			VAR P1 = SELECTEDVALUE(dim_player[player_id])
+			VAR P2 = SELECTEDVALUE(Player2[player_id])
+			VAR Total = [H2H_P1] + [H2H_P2]
+			RETURN
+			IF(
+			    ISBLANK(P1) || ISBLANK(P2),
+			    "Select two players",
+			    IF(Total = 0, "No mutual matches", "head to head (1998-2024)")
+			)
+		lineageTag: e3ab8e19-6c80-4f5b-bcd9-801f5e4c0b68
+
+	measure H2H_Stat_P1 =
 			
 			VAR P1 = SELECTEDVALUE(dim_player[player_id])
 			VAR P2 = SELECTEDVALUE(Player2[player_id])
@@ -530,11 +522,10 @@ table fact_player_match
 			        fact_player_match[opponent_id] = P2
 			    )
 			)
-			```
 		formatString: 0.0%;-0.0%;0.0%
 		lineageTag: 7c3a1d42-9b1f-4e8a-a5c2-1f4e8d7b3a91
 
-	measure H2H_Stat_P2 = ```
+	measure H2H_Stat_P2 =
 			
 			VAR P1 = SELECTEDVALUE(dim_player[player_id])
 			VAR P2 = SELECTEDVALUE(Player2[player_id])
@@ -556,11 +547,10 @@ table fact_player_match
 			        fact_player_match[opponent_id] = P1
 			    )
 			)
-			```
 		formatString: 0.0%;-0.0%;0.0%
 		lineageTag: 8d4b2e53-0c2a-4f9b-b6d3-2a5f9e8c4b02
 
-	measure H2H_Match_Winner = ```
+	measure H2H_Match_Winner =
 			
 			VAR P1 = SELECTEDVALUE(dim_player[player_id])
 			VAR P2 = SELECTEDVALUE(Player2[player_id])
@@ -576,10 +566,9 @@ table fact_player_match
 			        KEEPFILTERS(fact_player_match[opponent_id] = P2)
 			    )
 			)
-			```
 		lineageTag: 9e5c3f64-1d3b-4a0c-c7e4-3b6a0f9d5c13
 
-	measure H2H_Match_Score = ```
+	measure H2H_Match_Score =
 			
 			VAR P1 = SELECTEDVALUE(dim_player[player_id])
 			VAR P2 = SELECTEDVALUE(Player2[player_id])
@@ -595,10 +584,9 @@ table fact_player_match
 			        KEEPFILTERS(fact_player_match[opponent_id] = P2)
 			    )
 			)
-			```
 		lineageTag: af6d4a75-2e4c-4b1d-d8f5-4c7b1a0e6d24
 
-	measure H2H_Winner_Color = ```
+	measure H2H_Winner_Color =
 			
 			VAR P1Name = SELECTEDVALUE(dim_player[player_name])
 			VAR Winner = [H2H_Match_Winner]
@@ -608,29 +596,25 @@ table fact_player_match
 			    BLANK(),
 			    IF(Winner = P1Name, "#378ADD", "#D85A30")
 			)
-			```
 		lineageTag: b07e5b86-3f5d-4c2e-e9a6-5d8c2b1f7e35
 
-	measure H2H_P1_Wins_Surface = ```
+	measure H2H_P1_Wins_Surface =
 			
 			VAR Total = [H2H_P1] + [H2H_P2]
 			RETURN
 			IF(Total = 0, BLANK(), [H2H_P1])
-			```
 		formatString: 0
 		lineageTag: c18f6c97-4a6e-4d3f-fab7-6e9d3c2a8f46
 
-	measure H2H_P2_Wins_Surface = ```
+	measure H2H_P2_Wins_Surface =
 			
 			VAR Total = [H2H_P1] + [H2H_P2]
 			RETURN
 			IF(Total = 0, BLANK(), [H2H_P2])
-			```
 		formatString: 0
 		lineageTag: d29a7d08-5b7f-4e4a-abc8-7f0e4d3b9a57
 
-
-	measure 'Grand Slam Titles' = ```
+	measure 'Grand Slam Titles' =
 			
 			CALCULATE(
 			    COUNTROWS('fact_player_match'),
@@ -638,11 +622,10 @@ table fact_player_match
 			    'fact_player_match'[round] = "F",
 			    'fact_player_match'[tourney_level] = "G"
 			) + 0
-			```
 		formatString: 0
 		lineageTag: b3000001-1998-2024-8000-000000000001
 
-	measure 'Masters 1000 Titles' = ```
+	measure 'Masters 1000 Titles' =
 			
 			CALCULATE(
 			    COUNTROWS('fact_player_match'),
@@ -650,7 +633,6 @@ table fact_player_match
 			    'fact_player_match'[round] = "F",
 			    'fact_player_match'[tourney_level] = "M"
 			) + 0
-			```
 		formatString: 0
 		lineageTag: b3000001-1998-2024-8000-000000000002
 
@@ -662,7 +644,7 @@ table fact_player_match
 		formatString: 0.00
 		lineageTag: b3000001-1998-2024-8000-000000000004
 
-	measure 'Cumulative Grand Slams' = ```
+	measure 'Cumulative Grand Slams' =
 			
 			VAR MaxYear = MAX('dim_date'[year])
 			RETURN
@@ -673,11 +655,10 @@ table fact_player_match
 			    'fact_player_match'[tourney_level] = "G",
 			    FILTER(ALL('dim_date'[year]), 'dim_date'[year] <= MaxYear)
 			) + 0
-			```
 		formatString: 0
 		lineageTag: b3000001-1998-2024-8000-000000000005
 
-	measure Big3_Djokovic_Summary = ```
+	measure Big3_Djokovic_Summary =
 			
 			VAR W = CALCULATE([Wins], 'dim_player'[player_name] = "Novak Djokovic")
 			VAR L = CALCULATE([Lost], 'dim_player'[player_name] = "Novak Djokovic")
@@ -685,10 +666,9 @@ table fact_player_match
 			VAR GS = CALCULATE([Grand Slam Titles], 'dim_player'[player_name] = "Novak Djokovic")
 			RETURN
 			FORMAT(W, "#,0") & "W - " & FORMAT(L, "#,0") & "L  |  " & FORMAT(WR, "0.0%") & "  |  " & GS & " GS"
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000006
 
-	measure Big3_Nadal_Summary = ```
+	measure Big3_Nadal_Summary =
 			
 			VAR W = CALCULATE([Wins], 'dim_player'[player_name] = "Rafael Nadal")
 			VAR L = CALCULATE([Lost], 'dim_player'[player_name] = "Rafael Nadal")
@@ -696,10 +676,9 @@ table fact_player_match
 			VAR GS = CALCULATE([Grand Slam Titles], 'dim_player'[player_name] = "Rafael Nadal")
 			RETURN
 			FORMAT(W, "#,0") & "W - " & FORMAT(L, "#,0") & "L  |  " & FORMAT(WR, "0.0%") & "  |  " & GS & " GS"
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000007
 
-	measure Big3_Federer_Summary = ```
+	measure Big3_Federer_Summary =
 			
 			VAR W = CALCULATE([Wins], 'dim_player'[player_name] = "Roger Federer")
 			VAR L = CALCULATE([Lost], 'dim_player'[player_name] = "Roger Federer")
@@ -707,89 +686,78 @@ table fact_player_match
 			VAR GS = CALCULATE([Grand Slam Titles], 'dim_player'[player_name] = "Roger Federer")
 			RETURN
 			FORMAT(W, "#,0") & "W - " & FORMAT(L, "#,0") & "L  |  " & FORMAT(WR, "0.0%") & "  |  " & GS & " GS"
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000008
 
-
-	measure Big3_Card_1stServeIn = ```
+	measure Big3_Card_1stServeIn =
 			
 			VAR D = CALCULATE(AVERAGE('fact_player_match'[first_serve_pct]), 'dim_player'[player_name] = "Novak Djokovic")
 			VAR N = CALCULATE(AVERAGE('fact_player_match'[first_serve_pct]), 'dim_player'[player_name] = "Rafael Nadal")
 			VAR F = CALCULATE(AVERAGE('fact_player_match'[first_serve_pct]), 'dim_player'[player_name] = "Roger Federer")
 			RETURN
 			"D " & FORMAT(D, "0.0%") & " | N " & FORMAT(N, "0.0%") & " | F " & FORMAT(F, "0.0%")
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000009
 
-	measure Big3_Card_1stServeWon = ```
+	measure Big3_Card_1stServeWon =
 			
 			VAR D = CALCULATE(AVERAGE('fact_player_match'[first_serve_win_pct]), 'dim_player'[player_name] = "Novak Djokovic")
 			VAR N = CALCULATE(AVERAGE('fact_player_match'[first_serve_win_pct]), 'dim_player'[player_name] = "Rafael Nadal")
 			VAR F = CALCULATE(AVERAGE('fact_player_match'[first_serve_win_pct]), 'dim_player'[player_name] = "Roger Federer")
 			RETURN
 			"D " & FORMAT(D, "0.0%") & " | N " & FORMAT(N, "0.0%") & " | F " & FORMAT(F, "0.0%")
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000010
 
-	measure Big3_Card_2ndServeWon = ```
+	measure Big3_Card_2ndServeWon =
 			
 			VAR D = CALCULATE(AVERAGE('fact_player_match'[second_serve_win_pct]), 'dim_player'[player_name] = "Novak Djokovic")
 			VAR N = CALCULATE(AVERAGE('fact_player_match'[second_serve_win_pct]), 'dim_player'[player_name] = "Rafael Nadal")
 			VAR F = CALCULATE(AVERAGE('fact_player_match'[second_serve_win_pct]), 'dim_player'[player_name] = "Roger Federer")
 			RETURN
 			"D " & FORMAT(D, "0.0%") & " | N " & FORMAT(N, "0.0%") & " | F " & FORMAT(F, "0.0%")
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000011
 
-	measure Big3_Card_BPSaved = ```
+	measure Big3_Card_BPSaved =
 			
 			VAR D = CALCULATE(DIVIDE(SUM('fact_player_match'[break_saved]), SUM('fact_player_match'[break_faced])), 'dim_player'[player_name] = "Novak Djokovic")
 			VAR N = CALCULATE(DIVIDE(SUM('fact_player_match'[break_saved]), SUM('fact_player_match'[break_faced])), 'dim_player'[player_name] = "Rafael Nadal")
 			VAR F = CALCULATE(DIVIDE(SUM('fact_player_match'[break_saved]), SUM('fact_player_match'[break_faced])), 'dim_player'[player_name] = "Roger Federer")
 			RETURN
 			"D " & FORMAT(D, "0.0%") & " | N " & FORMAT(N, "0.0%") & " | F " & FORMAT(F, "0.0%")
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000012
 
-	measure Big3_Card_BPConverted = ```
+	measure Big3_Card_BPConverted =
 			
 			VAR D = CALCULATE(DIVIDE(SUM('fact_player_match'[break_converted]), SUM('fact_player_match'[break_chances])), 'dim_player'[player_name] = "Novak Djokovic")
 			VAR N = CALCULATE(DIVIDE(SUM('fact_player_match'[break_converted]), SUM('fact_player_match'[break_chances])), 'dim_player'[player_name] = "Rafael Nadal")
 			VAR F = CALCULATE(DIVIDE(SUM('fact_player_match'[break_converted]), SUM('fact_player_match'[break_chances])), 'dim_player'[player_name] = "Roger Federer")
 			RETURN
 			"D " & FORMAT(D, "0.0%") & " | N " & FORMAT(N, "0.0%") & " | F " & FORMAT(F, "0.0%")
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000013
 
-
-	measure Big3_Djokovic_StatsBanner = ```
+	measure Big3_Djokovic_StatsBanner =
 			
 			VAR Aces = CALCULATE(SUM('fact_player_match'[ace]), 'dim_player'[player_name] = "Novak Djokovic")
 			VAR AvgAces = CALCULATE(AVERAGE('fact_player_match'[ace]), 'dim_player'[player_name] = "Novak Djokovic")
 			VAR Dom = CALCULATE(AVERAGE('fact_player_match'[dominance_ratio]), 'dim_player'[player_name] = "Novak Djokovic")
 			RETURN
 			FORMAT(Aces, "#,0") & " Aces  |  " & FORMAT(AvgAces, "0.0") & "/m  |  " & FORMAT(Dom, "0.00") & " Dom"
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000014
 
-	measure Big3_Nadal_StatsBanner = ```
+	measure Big3_Nadal_StatsBanner =
 			
 			VAR Aces = CALCULATE(SUM('fact_player_match'[ace]), 'dim_player'[player_name] = "Rafael Nadal")
 			VAR AvgAces = CALCULATE(AVERAGE('fact_player_match'[ace]), 'dim_player'[player_name] = "Rafael Nadal")
 			VAR Dom = CALCULATE(AVERAGE('fact_player_match'[dominance_ratio]), 'dim_player'[player_name] = "Rafael Nadal")
 			RETURN
 			FORMAT(Aces, "#,0") & " Aces  |  " & FORMAT(AvgAces, "0.0") & "/m  |  " & FORMAT(Dom, "0.00") & " Dom"
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000015
 
-	measure Big3_Federer_StatsBanner = ```
+	measure Big3_Federer_StatsBanner =
 			
 			VAR Aces = CALCULATE(SUM('fact_player_match'[ace]), 'dim_player'[player_name] = "Roger Federer")
 			VAR AvgAces = CALCULATE(AVERAGE('fact_player_match'[ace]), 'dim_player'[player_name] = "Roger Federer")
 			VAR Dom = CALCULATE(AVERAGE('fact_player_match'[dominance_ratio]), 'dim_player'[player_name] = "Roger Federer")
 			RETURN
 			FORMAT(Aces, "#,0") & " Aces  |  " & FORMAT(AvgAces, "0.0") & "/m  |  " & FORMAT(Dom, "0.00") & " Dom"
-			```
 		lineageTag: b3000001-1998-2024-8000-000000000016
 
 	column match_id
@@ -1205,6 +1173,15 @@ table fact_player_match
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
+	column season_year
+		dataType: int64
+		formatString: 0
+		lineageTag: e0e7b152-b8cd-406b-8c28-5d3bdf4794cd
+		summarizeBy: sum
+		sourceColumn: season_year
+
+		annotation SummarizationSetBy = Automatic
+
 	partition fact_player_match = m
 		mode: import
 		source =
@@ -1213,6 +1190,4 @@ table fact_player_match
 				    public_fact_player_match = Source{[Schema="public",Item="fact_player_match"]}[Data]
 				in
 				    public_fact_player_match
-
-	changedProperty = Name
 

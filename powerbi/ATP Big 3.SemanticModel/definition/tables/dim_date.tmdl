@@ -106,5 +106,3 @@ table dim_date
 				in
 				    public_dim_date
 
-	changedProperty = Name
-

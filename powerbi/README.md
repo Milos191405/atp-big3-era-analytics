@@ -46,6 +46,25 @@ Dedicated career rivalry overview comparing **Novak Djokovic** (`#10B981`), **Ra
 
 ---
 
+## Dashboard Screenshots
+
+### 1. Season Overview
+![Season Overview](./screenshots/01_season_overview.png)
+
+### 2. Player Performance
+![Player Performance](./screenshots/02_player_performance.png)
+
+### 3. Head to Head
+![Head to Head](./screenshots/03_head_to_head.jpg)
+
+### 4. Big 3 Era
+![Big 3 Era](./screenshots/04_big3_era.jpg)
+
+### 5. Big 3 Stats
+![Big 3 Stats](./screenshots/05_big3_stats.jpg)
+
+---
+
 ## Semantic Model & DAX Architecture
 
 Stored in **PBIP (Power BI Project)** format using **TMDL** (Tabular Model Definition Language) and **PBIR** (Enhanced Report Format) for clean Git version control.

@@ -52,6 +52,15 @@ table dim_tournament
 
 		annotation SummarizationSetBy = Automatic
 
+	column season_year
+		dataType: int64
+		formatString: 0
+		lineageTag: cd7cdfbc-ad86-4c50-8aa5-cc46eac15944
+		summarizeBy: none
+		sourceColumn: season_year
+
+		annotation SummarizationSetBy = Automatic
+
 	partition dim_tournament = m
 		mode: import
 		source =
@@ -60,6 +69,4 @@ table dim_tournament
 				    public_dim_tournament = Source{[Schema="public",Item="dim_tournament"]}[Data]
 				in
 				    public_dim_tournament
-
-	changedProperty = Name
 

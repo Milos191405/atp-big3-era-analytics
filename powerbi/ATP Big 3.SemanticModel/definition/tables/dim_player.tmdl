@@ -43,6 +43,33 @@ table dim_player
 
 		annotation SummarizationSetBy = Automatic
 
+	column is_big_3
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 5154cbe3-f39d-4bfc-97df-e5cddc8ce98d
+		summarizeBy: none
+		sourceColumn: is_big_3
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_season
+		dataType: int64
+		formatString: 0
+		lineageTag: 36b6910e-4977-4c0c-9396-d4399ce24227
+		summarizeBy: none
+		sourceColumn: first_season
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_season
+		dataType: int64
+		formatString: 0
+		lineageTag: dde99901-044c-4d7c-8b43-d0006dea8749
+		summarizeBy: none
+		sourceColumn: last_season
+
+		annotation SummarizationSetBy = Automatic
+
 	partition dim_player = m
 		mode: import
 		source =
@@ -51,6 +78,4 @@ table dim_player
 				    public_dim_player = Source{[Schema="public",Item="dim_player"]}[Data]
 				in
 				    public_dim_player
-
-	changedProperty = Name
 

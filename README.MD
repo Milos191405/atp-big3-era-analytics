@@ -73,7 +73,9 @@ Each phase has its own dedicated technical README:
 ### 3. [Power BI — Interactive Executive Dashboard](./powerbi/README.md)
 - **Page 1 — Season Overview:** Tour-level KPIs (Total Matches, Upset Rate, Avg Match Duration, Straight Sets %), top longest tournaments, surface distribution, top title winners, and upset rate by tournament level.
 - **Page 2 — Player Performance:** Individual player KPIs, win rate by surface, Player vs. ATP Tour Average serve/break benchmarks, Grand Slam tournament results, and ATP rank progression.
-- **Page 3 — Head to Head:** Interactive 2-player matchup banner with live H2H record, Tornado Chart comparing 4 serve/pressure metrics in mutual matches, full mutual match history with set scores, and H2H win rate by surface.
+- **Page 3 — Head to Head:** Interactive 2-player matchup banner with live `1998–2024` H2H record, Tornado Chart comparing 4 serve/pressure metrics in mutual matches, full mutual match history with set scores, and H2H win rate by surface.
+- **Page 4 — Big 3 Era:** Career rivalry showcase for Djokovic (`#10B981`), Nadal (`#EF9F27`), and Federer (`#378ADD`) with 3 dynamic career banners, 5 individual serve/break stat cards, Cumulative Grand Slam Race, Win Rate by Surface, Annual Win Rate Trajectory, and Career Comparison table.
+- **Page 5 — Big 3 Stats:** 3-column side-by-side career diagnostics layout (`Djokovic | Nadal | Federer`) comparing `1st Serve %`, `1st Won %`, `BP Saved %`, Serve & Break vs. Tour Avg benchmarks, and inverted-axis Career ATP Rank Progression (`1998–2024`).
 
 ---
 
@@ -96,8 +98,8 @@ atp-big3-era-analytics/
 
 ## Roadmap
 - [x] Phase 1: Multi-season Python ETL & Big 3 Era EDA (`1998–2024`)
-- [x] Phase 2: PostgreSQL `atp_big_3` Star Schema (`fact_player_match`, dimensions, H2H view, indexes)
-- [ ] Phase 3: Reconnect Power BI PBIP to `atp_big_3`, add Season/Era slicers & Big 3 Era visuals
+- [x] Phase 2: PostgreSQL `atp_big_3` Star Schema (`fact_player_match`, dimensions, H2H view, indexes, 10 analytical queries)
+- [x] Phase 3: 5-page Power BI PBIP (`ATP Big 3.pbip`) connected to `atp_big_3`, featuring **Big 3 Era** & **Big 3 Stats** pages
 - [ ] Phase 4: Extend dataset with `2025–2026` seasons (TML-Database) to track Djokovic's ongoing career & the Alcaraz/Sinner era
 
 ---

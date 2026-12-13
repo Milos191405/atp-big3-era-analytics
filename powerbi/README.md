@@ -1,61 +1,76 @@
 # Phase 3: Business Intelligence & Executive Dashboard (Power BI)
 
-This phase transforms the PostgreSQL Star Schema into an interactive, dark-mode **Power BI Project (PBIP)** designed for executive season monitoring, individual player diagnostics, and head-to-head matchup analysis for the **2024 ATP Tour**.
+This phase transforms the `atp_big_3` PostgreSQL Star Schema (**71,447 matches · 27 seasons · 1998–2024**) into a 5-page, dark-mode **Power BI Project (PBIP)** designed for executive tour monitoring, player diagnostics, head-to-head rivalries, and **Big 3 Era** career analytics (Djokovic, Nadal, Federer).
 
 ---
 
 ## Dashboard Pages
 
 ### 1. Season Overview
-High-level executive view of the 2024 ATP Tour with `Tournament level` and `Surface` slicers:
+High-level executive view of the ATP Tour (`1998–2024`) with `Tournament level` and `Surface` slicers:
 - **KPI Cards:** Total Matches, Upset Rate, Average Match Duration, and Straight Sets %.
 - **Avg Match Duration — Top 10 Tournaments:** Horizontal bar chart highlighting the most physically demanding events.
-- **Matches by Surface:** Donut chart breaking down tour volume across Hard, Clay, and Grass.
-- **Top Title Winners:** Table ranking the season's leading champions.
-- **Upset Rate by Tournament Level:** Comparison of upset frequency across Grand Slams, Masters 1000, ATP 500, and ATP 250.
+- **Matches by Surface:** Donut chart breaking down tour volume across Hard, Clay, Grass, and Carpet.
+- **Top Title Winners:** Table ranking the era's leading champions.
+- **Upset Rate by Tournament Level:** Comparison of upset frequency across Grand Slams, Masters 1000, Olympics, ATP Finals, and ATP 250/500.
 
 ### 2. Player Performance
 Deep-dive individual player analytics with `Player`, `Tournament level`, `Surface`, and `Round` slicers:
 - **KPI Cards:** Win Rate, 1st Serve In %, 1st Serve Points Won %, and Break Point Save %.
-- **Win Rate by Surface:** Surface-specific win percentage breakdown (Hard, Clay, Grass).
+- **Win Rate by Surface:** Surface-specific win percentage breakdown.
 - **Player vs Tour Avg:** Clustered column comparison against ATP Tour averages across 4 core serve and pressure metrics (`1st serve in %`, `1st serve won %`, `Break save %`, `Break convert %`).
-- **Grand Slam Results:** Structured tournament-by-tournament breakdown (Australian Open, Roland Garros, Wimbledon, US Open) with color-coded surfaces and W-L records.
-- **Rank Progression by Month:** Line chart tracking ATP ranking movement throughout the 2024 season.
+- **Grand Slam Results:** Structured tournament-by-tournament breakdown with color-coded surfaces and W-L records.
+- **Rank Progression:** Line chart tracking ATP ranking movement.
 
 ### 3. Head to Head
 Interactive player-vs-player comparison with `Player 1`, `Player 2`, `Tournament level`, and `Surface` slicers:
-- **Hero Matchup Banner:** Displays both players' names, nationalities, last H2H rankings, and live 2024 H2H record, framed with color-coded player accents (`#378ADD` for Player 1, `#D85A30` for Player 2).
+- **Hero Matchup Banner:** Displays both players' names, nationalities, last H2H rankings, and live H2H record (`1998–2024`), framed with color-coded player accents (`#378ADD` vs `#D85A30`).
 - **Stat Comparison (Tornado Chart):** Side-by-side comparison of Player 1 vs Player 2 across `1st serve in %`, `1st serve won %`, `Break save %`, and `Break convert %` calculated exclusively from their mutual matches.
-- **Mutual Matches 2024:** Match history table showing `Tournament`, `Surface` (color-coded), `Round`, `Winner` (color-coded by player), and `Score`.
-- **H2H Win Rate by Surface:** 100% stacked bar chart breaking down mutual wins across Hard, Clay, and Grass.
+- **Mutual Matches (1998–2024):** Full match history table showing `Tournament`, `Surface` (color-coded), `Round`, `Winner` (color-coded), and `Score`.
+- **H2H Win Rate by Surface:** 100% stacked bar chart breaking down mutual wins across surfaces.
+
+### 4. Big 3 Era
+Dedicated career rivalry overview comparing **Novak Djokovic** (`#10B981`), **Rafael Nadal** (`#EF9F27`), and **Roger Federer** (`#378ADD`) across `1998–2024` with `Season`, `Tournament level`, and `Surface` slicers:
+- **3 Dynamic Career Banner Cards:** Live W–L record, Win %, and Grand Slam count for each player.
+- **5 Individual Stat Cards (`D | N | F`):** Full-width comparison strip for `1st Serve In %`, `1st Serve Won %`, `2nd Serve Won %`, `Break Points Saved %`, and `Break Points Converted %`.
+- **Cumulative Grand Slam Race (1998–2024):** 3-line trajectory tracking the historic Grand Slam title race.
+- **Big 3 Win Rate by Surface:** Clustered column chart comparing Hard, Clay, Grass, and Carpet dominance.
+- **Annual Win Rate Trajectory (1998–2024):** Season-by-season dominance curves.
+- **Big 3 Career Comparison Table:** Matches, Wins, Win %, Titles, Grand Slams, Masters 1000, Dominance Ratio, and Clutch Index.
+
+### 5. Big 3 Stats
+3-column side-by-side career diagnostics layout (**Novak Djokovic** | **Rafael Nadal** | **Roger Federer**) with shared `Season`, `Tournament level`, and `Surface` slicers:
+- **Per-Player Career Banner + 3 Mini KPI Cards:** `1st Serve %`, `1st Won %`, and `BP Saved %`.
+- **Serve & Break vs. Tour Avg:** Side-by-side benchmark column charts for all three players against the ATP Tour average.
+- **ATP Rank Progression (1998–2024):** Inverted-axis career ranking curves showing years spent at World #1.
 
 ---
 
 ## Semantic Model & DAX Architecture
 
-The report is stored in **PBIP (Power BI Project)** format using **TMDL** (Tabular Model Definition Language) and **PBIR** (Enhanced Report Format) for clean Git version control.
+Stored in **PBIP (Power BI Project)** format using **TMDL** (Tabular Model Definition Language) and **PBIR** (Enhanced Report Format) for clean Git version control.
 
 ### Tables & Relationships
-- **`fact_player_match`** — Central fact table (2 rows per match: player & opponent perspective).
-- **`dim_player`**, **`dim_tournament`**, **`dim_date`** — Star Schema dimension tables connected via single-direction many-to-one relationships.
-- **`vw_head_to_head`** — Match-level view linked via `match_id`, used to pull official set-by-set `score` values via `RELATED()`.
-- **`Player2`** — Disconnected calculated table (`SELECTCOLUMNS(dim_player, ...)`) enabling independent Player 2 selection on the Head to Head page without conflicting with `dim_player` filters.
-- **`Serve_Labels`** — Disconnected parameter table (`Stat`, `Sort`) powering both the *Player vs Tour Avg* chart and the *H2H Stat Comparison* Tornado Chart.
+- **`fact_player_match`** (`142,894` rows) — Central fact table (2 rows per match: player & opponent perspective).
+- **`dim_player`** (`1,722` rows), **`dim_tournament`** (`1,792` rows), **`dim_date`** (`9,808` days) — Star Schema dimension tables connected via single-direction many-to-one relationships.
+- **`vw_head_to_head`** (`71,447` rows) — Match-level view linked via `match_id`, used to pull official set-by-set `score` values via `RELATED()`.
+- **`Player2`** — Disconnected calculated table enabling independent Player 2 selection on the Head to Head page.
+- **`Serve_Labels`** — Disconnected parameter table powering both *Player vs Tour Avg* and *H2H Stat Comparison* visuals.
 
 ### Key DAX Patterns
+- **Cumulative Grand Slam Race:** Running total across `ALL('dim_date'[year])` up to `MAX('dim_date'[year])`.
 - **Tour Benchmarks:** `CALCULATE(..., ALL(dim_player))` to compare any selected player against the full ATP Tour baseline while respecting surface and tournament filters.
-- **Symmetric Head-to-Head Filtering:** Uses `REMOVEFILTERS(dim_player)` combined with explicit `player_id` and `opponent_id` predicates (`H2H_P1`, `H2H_P2`, `H2H_Stat_P1`, `H2H_Stat_P2`) so both players' metrics stay synchronized across all slicers.
-- **Dynamic Match Table & Formatting:** `H2H_Match_Winner`, `H2H_Match_Score`, and `H2H_Winner_Color` dynamically isolate mutual matches and apply player-specific conditional formatting.
+- **Symmetric Head-to-Head Filtering:** Uses `REMOVEFILTERS(dim_player)` combined with explicit `player_id` and `opponent_id` predicates.
+- **Dynamic Big 3 Cards:** Formatted career & serve summary measures responding live to all slicers.
 
 ---
 
 ## Visual Design System
 
 Styled with a custom JSON theme ([atp_dark_theme.json](./atp_dark_theme.json)):
-- **Canvas / Card Background:** `#0F1117` / `#161A24` with subtle `#2A2D3A` borders (`6px` radius).
-- **Player Accent Colors:** `#378ADD` (Player 1) vs `#D85A30` (Player 2).
-- **Surface Palette:** Hard `#378ADD`, Clay `#EF9F27`, Grass `#97C459`.
-- **Typography:** `Segoe UI` with consistent `20px` outer margins and `16px` grid gaps across all 3 pages (`1280 × 720`).
+- **Canvas / Card Background:** `#0F1117` / `#161A24` with `#2A2D3A` borders (`6px` radius).
+- **Big 3 Signature Colors:** Djokovic `#10B981` (Emerald), Nadal `#EF9F27` (Clay Orange), Federer `#378ADD` (Hard Blue).
+- **Typography:** `Segoe UI` with consistent `20px` outer margins across all 5 pages (`1280 × 720`).
 
 ---
 
@@ -63,15 +78,14 @@ Styled with a custom JSON theme ([atp_dark_theme.json](./atp_dark_theme.json)):
 
 ```text
 powerbi/
-├── ATP Tennis.pbip                 # Power BI Project entry point (open in Power BI Desktop)
-├── ATP Tennis.Report/              # PBIR report definition (3 pages, visuals, custom theme)
-├── ATP Tennis.SemanticModel/       # TMDL semantic model (tables, relationships, DAX measures)
-├── ATP Tennis.pbix                 # Packaged binary report snapshot
+├── ATP Big 3.pbip                  # Power BI Project entry point (open in Power BI Desktop)
+├── ATP Big 3.Report/               # PBIR report definition (5 pages, visuals, custom theme)
+├── ATP Big 3.SemanticModel/        # TMDL semantic model (tables, relationships, DAX measures)
 ├── atp_dark_theme.json             # Custom dark-mode Power BI theme
 └── README.md                       # Phase 3 documentation
 ```
 
 ## How to Open
-1. Ensure PostgreSQL is running with the `Tennis_atp` database populated via [Phase 2 (SQL)](../sql/README.MD).
-2. Open `ATP Tennis.pbip` in **Power BI Desktop** (latest version with PBIP/PBIR support enabled).
-3. Click **Refresh** if you have updated the underlying database.
+1. Ensure PostgreSQL is running with the **`atp_big_3`** database populated via [Phase 2 (SQL)](../sql/README.MD).
+2. Open **`ATP Big 3.pbip`** in **Power BI Desktop** (latest version with PBIP/PBIR support enabled).
+3. Click **Refresh** to load the latest data from `atp_big_3`.

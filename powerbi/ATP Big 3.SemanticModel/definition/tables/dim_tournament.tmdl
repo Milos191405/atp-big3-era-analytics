@@ -1,0 +1,65 @@
+table dim_tournament
+	lineageTag: 84855e00-4508-46d1-b3d5-1e5bc2d3631d
+
+	measure Bar_Color =
+			
+			SWITCH(
+			    SELECTEDVALUE(dim_tournament[surface]),
+			    "Hard", "#185FA5",
+			    "Clay", "#BA7517",
+			    "Grass", "#3B6D11",
+			    "#185FA5"
+			)
+		lineageTag: 8ca3fba2-6e43-4683-98fd-1ed10eeab115
+
+	column tourney_id
+		dataType: string
+		lineageTag: cb55cb9e-c973-4e44-aca1-0f6399de2b80
+		summarizeBy: none
+		sourceColumn: tourney_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column tourney_name
+		dataType: string
+		lineageTag: e86ad6c8-2666-45de-8f68-a46906719f7b
+		summarizeBy: none
+		sourceColumn: tourney_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column surface
+		dataType: string
+		lineageTag: 79d0fe0d-5d87-4bee-b78e-05a11714cc06
+		summarizeBy: none
+		sourceColumn: surface
+
+		annotation SummarizationSetBy = Automatic
+
+	column tourney_level
+		dataType: string
+		lineageTag: 52427428-d2b1-462c-84f4-19f66b29eec8
+		summarizeBy: none
+		sourceColumn: tourney_level
+
+		annotation SummarizationSetBy = Automatic
+
+	column tourney_level_name
+		dataType: string
+		lineageTag: ae8d8320-0c3e-4000-920f-e3e01d6abd5d
+		summarizeBy: none
+		sourceColumn: tourney_level_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_tournament = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "atp_big_3"),
+				    public_dim_tournament = Source{[Schema="public",Item="dim_tournament"]}[Data]
+				in
+				    public_dim_tournament
+
+	changedProperty = Name
+

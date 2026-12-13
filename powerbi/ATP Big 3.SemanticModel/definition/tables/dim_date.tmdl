@@ -1,0 +1,110 @@
+table dim_date
+	lineageTag: dcce0c97-8ccc-4d2e-a5fd-3955b347b801
+
+	column full_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8edb6fbe-11a4-484d-b7b2-80e73e70ed56
+		summarizeBy: none
+		sourceColumn: full_date
+
+		variation Variation
+			isDefault
+			relationship: ade36b92-d8bd-467b-a53c-a3befce73689
+			defaultHierarchy: LocalDateTable_a2ac0bc7-37d7-486e-aea7-aee4eeb67ed4.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: fa9c8f9f-c97d-4715-bf6c-257d1b09c39f
+		summarizeBy: sum
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: f42954f7-27cf-46b0-a0f0-d916d9462e37
+		summarizeBy: sum
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: 66327ec6-38ed-4e46-b4d6-bf87af2d2ec4
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month_short
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_short
+		dataType: string
+		lineageTag: 9f468f48-a5c4-4fd1-9753-062721d3a4b2
+		summarizeBy: none
+		sourceColumn: month_short
+
+		annotation SummarizationSetBy = Automatic
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 5e078856-616d-4ec5-a9d9-a51b1f515ec6
+		summarizeBy: sum
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_month
+		dataType: string
+		lineageTag: e699b3f3-5438-44de-bd83-a5c4964fbbba
+		summarizeBy: none
+		sourceColumn: year_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_of_week
+		dataType: int64
+		formatString: 0
+		lineageTag: 6c3fdc22-acac-44f2-a43c-16b92e1c86e4
+		summarizeBy: sum
+		sourceColumn: day_of_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_name
+		dataType: string
+		lineageTag: ab30fbcf-344f-4540-a017-7bd3c9d29a0d
+		summarizeBy: none
+		sourceColumn: day_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_weekend
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: b0ebdcff-221d-4aaf-94b0-d12bda739713
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "atp_big_3"),
+				    public_dim_date = Source{[Schema="public",Item="dim_date"]}[Data]
+				in
+				    public_dim_date
+
+	changedProperty = Name
+

@@ -1,6 +1,6 @@
-# ATP Big 3 Era Analytics (1998–2024) — End-to-End Data Pipeline & BI Dashboard
+# ATP Big 3 Era Analytics (1998–2024)
 
-An end-to-end sports analytics project covering **27 ATP Tour seasons (1998–2024)** — the complete **Big 3 era** (Novak Djokovic, Rafael Nadal, and Roger Federer) and the transition to the modern tour. Transforms **81,831 raw match records** into a validated **71,447-match** analytical dataset, a PostgreSQL Star Schema (`atp_big_3`, **142,894** player-match rows), and a dark-mode **Power BI (PBIP)** executive dashboard.
+Sports analytics pipeline and Power BI report covering **27 ATP Tour seasons (1998–2024)** across the Big 3 era (Novak Djokovic, Rafael Nadal, Roger Federer). Cleans **81,831 raw match records** into **71,447 validated matches**, models them in a PostgreSQL Star Schema (`atp_big_3`, **142,894** player-match rows), and builds a 5-page dark-mode **Power BI (PBIP)** report.
 
 ---
 
@@ -58,24 +58,24 @@ Phase 3: Power BI Executive Dashboard  (powerbi/)
 
 Each phase has its own dedicated technical README:
 
-### 1. [Python — Multi-Season Cleaning & Exploratory Analysis](./notebooks/README.MD)
-- Loads and unifies 27 ATP seasons (`1998–2024`) with a configurable `START_YEAR`/`END_YEAR` pipeline designed for seamless extension to `2025–2026`.
+### 1. [Python: Multi-Season Cleaning & Exploratory Analysis](./notebooks/README.MD)
+- Loads and unifies 27 ATP seasons (`1998–2024`) with configurable `START_YEAR`/`END_YEAR` parameters so `2025–2026` can be added later without rewriting the pipeline.
 - Filters unfinished matches (`RET`, `W/O`, `DEF`, `ABD`, etc.), invalid set structures, and non-standard competitions (Davis Cup, Laver Cup, Next Gen Finals).
 - Standardizes Olympic Games tournament level to `'O'` across 2000–2024 and fixes historical tournament casing inconsistencies (`Us Open` → `US Open`, `Rio De Janeiro` → `Rio de Janeiro`).
-- Explores 27-year surface evolution (including Carpet retirement), match duration trends, tie-break rates, `532` Grand Slam 0–2 → 3–2 comebacks, and a full **Big 3 Deep Dive**.
+- Covers 27 years of surface trends (including Carpet retirement), match duration, tie-break rates, `532` Grand Slam 0–2 → 3–2 comebacks, and a Big 3 breakdown.
 
-### 2. [PostgreSQL — Star Schema & Advanced SQL Analytics](./sql/README.MD)
-- Builds the `atp_big_3` Star Schema centered on `fact_player_match` (`142,894` rows — 2 rows per match) linked to `dim_player` (`1,722` players with `is_big_3`, `first_season`, `last_season`), `dim_tournament` (`1,792` editions including `Olympics`), and `dim_date` (`9,808` calendar days, `1998–2024`).
+### 2. [PostgreSQL: Star Schema & SQL Analytics](./sql/README.MD)
+- Builds the `atp_big_3` Star Schema centered on `fact_player_match` (`142,894` rows, 2 rows per match) linked to `dim_player` (`1,722` players with `is_big_3`, `first_season`, `last_season`), `dim_tournament` (`1,792` editions including `Olympics`), and `dim_date` (`9,808` calendar days, `1998–2024`).
 - Normalizes player ID/name edge cases to enforce strict `UNIQUE` keys for Power BI relationships.
-- Engineers advanced tennis KPIs (`dominance_ratio`, `clutch_index`, `efficiency_score`, `break_save_pct`, `break_conversion_pct`) and a match-level `vw_head_to_head` view.
+- Adds tennis KPIs (`dominance_ratio`, `clutch_index`, `efficiency_score`, `break_save_pct`, `break_conversion_pct`) and a match-level `vw_head_to_head` view.
 - Full schema and formula reference available in the [SQL Data Dictionary](./sql/data_dictionary.md).
 
-### 3. [Power BI — Interactive Executive Dashboard](./powerbi/README.md)
-- **Page 1 — Season Overview:** Tour-level KPIs (Total Matches, Upset Rate, Avg Match Duration, Straight Sets %), top longest tournaments, surface distribution, top title winners, and upset rate by tournament level.
-- **Page 2 — Player Performance:** Individual player KPIs, win rate by surface, Player vs. ATP Tour Average serve/break benchmarks, Grand Slam tournament results, and ATP rank progression.
-- **Page 3 — Head to Head:** Interactive 2-player matchup banner with live `1998–2024` H2H record, Tornado Chart comparing 4 serve/pressure metrics in mutual matches, full mutual match history with set scores, and H2H win rate by surface.
-- **Page 4 — Big 3 Era:** Career rivalry showcase for Djokovic (`#10B981`), Nadal (`#EF9F27`), and Federer (`#378ADD`) with 3 dynamic career banners, 5 individual serve/break stat cards, Cumulative Grand Slam Race, Win Rate by Surface, Annual Win Rate Trajectory, and Career Comparison table.
-- **Page 5 — Big 3 Stats:** 3-column side-by-side career diagnostics layout (`Djokovic | Nadal | Federer`) comparing `1st Serve %`, `1st Won %`, `BP Saved %`, Serve & Break vs. Tour Avg benchmarks, and inverted-axis Career ATP Rank Progression (`1998–2024`).
+### 3. [Power BI: 5-Page Interactive Dashboard](./powerbi/README.md)
+- **Page 1 (Season Overview):** Tour-level KPIs (Total Matches, Upset Rate, Avg Match Duration, Straight Sets %), longest tournaments, surface split, top title winners, and upset rate by tournament level.
+- **Page 2 (Player Performance):** Individual player KPIs, win rate by surface, Player vs. ATP Tour Average serve/break benchmarks, Grand Slam tournament results, and ATP rank progression.
+- **Page 3 (Head to Head):** Interactive 2-player matchup banner with live `1998–2024` H2H record, Tornado Chart comparing 4 serve/pressure metrics in mutual matches, full mutual match history with set scores, and H2H win rate by surface.
+- **Page 4 (Big 3 Era):** Career comparison for Djokovic (`#10B981`), Nadal (`#EF9F27`), and Federer (`#378ADD`) with 3 dynamic career banners, 5 individual serve/break stat cards, Cumulative Grand Slam Race, Win Rate by Surface, Annual Win Rate, and Career Comparison table.
+- **Page 5 (Big 3 Stats):** 3-column side-by-side comparison (`Djokovic | Nadal | Federer`) covering `1st Serve %`, `1st Won %`, `BP Saved %`, Serve & Break vs. Tour Avg benchmarks, and inverted-axis Career ATP Rank Progression (`1998–2024`).
 
 ---
 
@@ -90,10 +90,10 @@ Each phase has its own dedicated technical README:
 ### 3. Head to Head
 ![Head to Head](./powerbi/screenshots/03_head_to_head.jpg)
 
-### 4. Big 3 Era — Career Rivalry & Grand Slam Race
+### 4. Big 3 Era (Career Rivalry & Grand Slam Race)
 ![Big 3 Era](./powerbi/screenshots/04_big3_era.jpg)
 
-### 5. Big 3 Stats — Side-by-Side Serve, Break & Rank Diagnostics
+### 5. Big 3 Stats (Side-by-Side Serve, Break & Rank Diagnostics)
 ![Big 3 Stats](./powerbi/screenshots/05_big3_stats.jpg)
 
 ---
@@ -124,4 +124,4 @@ atp-big3-era-analytics/
 ---
 
 ## Data Source
-Historical ATP match data (`1998–2024`) originates from **Jeff Sackmann's** open-source tennis datasets ([Tennis Abstract](https://www.tennisabstract.com) / [@JeffSackmann](https://github.com/JeffSackmann)). Planned `2025–2026` updates will incorporate community-maintained [TML-Database](https://github.com/Tennismylife/TML-Database) releases.
+Historical ATP match data (`1998–2024`) comes from **Jeff Sackmann's** open-source tennis datasets ([Tennis Abstract](https://www.tennisabstract.com) / [@JeffSackmann](https://github.com/JeffSackmann)). Planned `2025–2026` updates will use community-maintained [TML-Database](https://github.com/Tennismylife/TML-Database) releases.
